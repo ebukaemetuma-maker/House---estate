@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Emetuma Estate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+  <div id="loginForm" class="min-h-screen flex items-center justify-center">
+    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
+      <h2 class="text-2xl font-bold mb-6 text-center">Admin Login</h2>
+      <form id="adminLogin">
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Username</label>
+          <input type="text" id="username" class="w-full px-3 py-2 border rounded-lg" required>
+        </div>
+        <div class="mb-6">
+          <label class="block text-gray-700 mb-2">Password</label>
+          <input type="password" id="password" class="w-full px-3 py-2 border rounded-lg" required>
+        </div>
+        <button type="submit" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+          Login
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboard" class="hidden min-h-screen bg-gray-100">
+    <nav class="bg-white shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+          <div class="flex items-center">
+            <h1 class="text-xl font-semibold">Emetuma Estate Admin</h1>
+          </div>
+          <div class="flex items-center space-x-4">
+            <span id="adminUser"></span>
+            <button id="logoutBtn" class="text-gray-500 hover:text-gray-700">Logout</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div class="px-4 py-6 sm:px-0">
+        <div class="border-b border-gray-200 mb-6">
+          <nav class="-mb-px flex space-x-8">
+            <button id="propertiesTab" class="tab-btn border-b-2 border-blue-500 text-blue-600 py-2 px-1">
+              Properties
+            </button>
+            <button id="inquiriesTab" class="tab-btn text-gray-500 hover:text-gray-700 py-2 px-1">
+              Inquiries
+            </button>
+          </nav>
+        </div>
+
+        <div id="propertiesSection">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Properties</h2>
+            <button id="addPropertyBtn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+              Add Property
+            </button>
+          </div>
+          <div id="propertiesList" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+
+        <div id="inquiriesSection" class="hidden">
+          <h2 class="text-2xl font-bold mb-6">Inquiries</h2>
+          <div id="inquiriesList" class="space-y-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Property Modal -->
+  <div id="propertyModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-screen overflow-y-auto">
+      <h3 id="modalTitle" class="text-xl font-bold mb-4">Add Property</h3>
+      <form id="propertyForm">
+        <input type="hidden" id="propertyId">
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Name</label>
+          <input type="text" id="propName" class="w-full px-3 py-2 border rounded-lg" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Type</label>
+          <select id="propType" class="w-full px-3 py-2 border rounded-lg" required>
+            <option value="terrace">Terrace</option>
+            <option value="duplex">Duplex</option>
+            <option value="bungalow">Bungalow</option>
+            <option value="flats">Flats</option>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Price (₦)</label>
+          <input type="number" id="propPrice" class="w-full px-3 py-2 border rounded-lg" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Description</label>
+          <textarea id="propDescription" class="w-full px-3 py-2 border rounded-lg" rows="3" required></textarea>
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Bedrooms</label>
+          <input type="number" id="propBedrooms" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Bathrooms</label>
+          <input type="number" id="propBathrooms" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="mb-4">
+          <label class="block text-gray-700 mb-2">Area (sq m)</label>
+          <input type="number" id="propArea" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex space-x-2">
+          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+            Save
+          </button>
+          <button type="button" id="cancelBtn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : '';
+    let authToken = localStorage.getItem('adminToken');
+
+    // DOM elements
+    const loginForm = document.getElementById('loginForm');
+    const dashboard = document.getElementById('dashboard');
+    const propertiesSection = document.getElementById('propertiesSection');
+    const inquiriesSection = document.getElementById('inquiriesSection');
+    const propertyModal = document.getElementById('propertyModal');
+
+    // Check if user is logged in
+    if (authToken) {
+      showDashboard();
+    }
+
+    // Login form handler
+    document.getElementById('adminLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const response = await fetch(`${API_BASE}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          authToken = data.token;
+          localStorage.setItem('adminToken', authToken);
+          showDashboard();
+        } else {
+          alert('Invalid credentials');
+        }
+      } catch (error) {
+        alert('Login failed');
+      }
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('adminToken');
+      authToken = null;
+      showLogin();
+    });
+
+    // Tab switching
+    document.getElementById('propertiesTab').addEventListener('click', () => {
+      showProperties();
+    });
+
+    document.getElementById('inquiriesTab').addEventListener('click', () => {
+      showInquiries();
+    });
+
+    function showLogin() {
+      loginForm.classList.remove('hidden');
+      dashboard.classList.add('hidden');
+    }
+
+    function showDashboard() {
+      loginForm.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      document.getElementById('adminUser').textContent = 'Admin';
+      loadProperties();
+    }
+
+    function showProperties() {
+      propertiesSection.classList.remove('hidden');
+      inquiriesSection.classList.add('hidden');
+      document.getElementById('propertiesTab').className = 'tab-btn border-b-2 border-blue-500 text-blue-600 py-2 px-1';
+      document.getElementById('inquiriesTab').className = 'tab-btn text-gray-500 hover:text-gray-700 py-2 px-1';
+      loadProperties();
+    }
+
+    function showInquiries() {
+      propertiesSection.classList.add('hidden');
+      inquiriesSection.classList.remove('hidden');
+      document.getElementById('propertiesTab').className = 'tab-btn text-gray-500 hover:text-gray-700 py-2 px-1';
+      document.getElementById('inquiriesTab').className = 'tab-btn border-b-2 border-blue-500 text-blue-600 py-2 px-1';
+      loadInquiries();
+    }
+
+    // Properties functions
+    async function loadProperties() {
+      try {
+        const response = await fetch(`${API_BASE}/api/properties`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          displayProperties(data.data);
+        }
+      } catch (error) {
+        console.error('Error loading properties:', error);
+      }
+    }
+
+    function displayProperties(properties) {
+      const container = document.getElementById('propertiesList');
+      container.innerHTML = properties.map(prop => `
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-lg font-semibold">${prop.name}</h3>
+          <p class="text-gray-600">₦${prop.price.toLocaleString()}</p>
+          <p class="text-sm text-gray-500">${prop.type} • ${prop.bedrooms || 0} beds</p>
+          <div class="mt-4 flex space-x-2">
+            <button onclick="editProperty('${prop._id}')" class="text-blue-500 hover:text-blue-700">Edit</button>
+            <button onclick="deleteProperty('${prop._id}')" class="text-red-500 hover:text-red-700">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Inquiries functions
+    async function loadInquiries() {
+      try {
+        const response = await fetch(`${API_BASE}/api/inquiries`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          displayInquiries(data.data);
+        }
+      } catch (error) {
+        console.error('Error loading inquiries:', error);
+      }
+    }
+
+    function displayInquiries(inquiries) {
+      const container = document.getElementById('inquiriesList');
+      container.innerHTML = inquiries.map(inq => `
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="font-semibold">${inq.name}</h3>
+              <p class="text-gray-600">${inq.phone}</p>
+              <p class="text-gray-600">${inq.email || 'No email'}</p>
+              <p class="text-sm text-gray-500 mt-2">${inq.message}</p>
+            </div>
+            <div class="text-right">
+              <span class="px-2 py-1 text-xs rounded ${inq.status === 'new' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                ${inq.status}
+              </span>
+              <p class="text-xs text-gray-500 mt-1">${new Date(inq.createdAt).toLocaleDateString()}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Property modal functions
+    document.getElementById('addPropertyBtn').addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = 'Add Property';
+      document.getElementById('propertyForm').reset();
+      document.getElementById('propertyId').value = '';
+      propertyModal.classList.remove('hidden');
+    });
+
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+      propertyModal.classList.add('hidden');
+    });
+
+    document.getElementById('propertyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = {
+        name: document.getElementById('propName').value,
+        type: document.getElementById('propType').value,
+        price: parseInt(document.getElementById('propPrice').value),
+        description: document.getElementById('propDescription').value,
+        bedrooms: parseInt(document.getElementById('propBedrooms').value) || undefined,
+        bathrooms: parseInt(document.getElementById('propBathrooms').value) || undefined,
+        area: parseInt(document.getElementById('propArea').value) || undefined
+      };
+
+      const propertyId = document.getElementById('propertyId').value;
+      const method = propertyId ? 'PUT' : 'POST';
+      const url = propertyId ? `${API_BASE}/api/properties/${propertyId}` : `${API_BASE}/api/properties`;
+
+      try {
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify(formData)
+        });
+
+        if (response.ok) {
+          propertyModal.classList.add('hidden');
+          loadProperties();
+        } else {
+          alert('Error saving property');
+        }
+      } catch (error) {
+        alert('Error saving property');
+      }
+    });
+
+    async function editProperty(id) {
+      try {
+        const response = await fetch(`${API_BASE}/api/properties/${id}`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          const prop = data.data;
+          document.getElementById('modalTitle').textContent = 'Edit Property';
+          document.getElementById('propertyId').value = prop._id;
+          document.getElementById('propName').value = prop.name;
+          document.getElementById('propType').value = prop.type;
+          document.getElementById('propPrice').value = prop.price;
+          document.getElementById('propDescription').value = prop.description;
+          document.getElementById('propBedrooms').value = prop.bedrooms || '';
+          document.getElementById('propBathrooms').value = prop.bathrooms || '';
+          document.getElementById('propArea').value = prop.area || '';
+          propertyModal.classList.remove('hidden');
+        }
+      } catch (error) {
+        alert('Error loading property');
+      }
+    }
+
+    async function deleteProperty(id) {
+      if (confirm('Are you sure you want to delete this property?')) {
+        try {
+          const response = await fetch(`${API_BASE}/api/properties/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+          });
+          if (response.ok) {
+            loadProperties();
+          } else {
+            alert('Error deleting property');
+          }
+        } catch (error) {
+          alert('Error deleting property');
+        }
+      }
+    }
+  </script>
+</body>
+</html></content>
+<parameter name="filePath">c:\Users\HomePC\Desktop\House & estate\admin.html
